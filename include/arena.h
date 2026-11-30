@@ -23,8 +23,9 @@ arena *arena_create(size_t capacity);
 void arena_destroy(arena *a);
 
 /* arena_alloc returns size bytes aligned to alignment, or NULL if the arena
- * is exhausted, alignment is not a power of two, or the size arithmetic would
- * overflow. A successful allocation is never smaller than requested. */
+ * is exhausted, alignment is not a power of two, alignment exceeds 64, or the
+ * size arithmetic would overflow. A successful allocation is never smaller
+ * than requested. */
 void *arena_alloc(arena *a, size_t size, size_t alignment);
 
 /* arena_calloc is arena_alloc followed by memset(0). count * size is checked

@@ -34,11 +34,14 @@ static void test_alignment(void)
     arena *a = arena_create(4096);
     CHECK(a != NULL);
 
-    for (size_t alignment = 1; alignment <= 512; alignment *= 2) {
+    for (size_t alignment = 1; alignment <= 64; alignment *= 2) {
         void *p = arena_alloc(a, 7, alignment);
         CHECK(p != NULL);
         CHECK(((uintptr_t)p % alignment) == 0);
     }
+    /* The block is aligned to 64 bytes, so anything stricter is refused
+     * rather than silently handed out misaligned. */
+    CHECK(arena_alloc(a, 7, 128) == NULL);
     arena_destroy(a);
 }
 

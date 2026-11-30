@@ -4,6 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The block itself must be at least as aligned as anything we hand out. */
+#define ARENA_ALIGN 64
+
 struct arena {
     unsigned char *base;
     size_t capacity;
@@ -33,15 +36,22 @@ static int align_up(size_t value, size_t alignment, size_t *out)
 arena *arena_create(size_t capacity)
 {
     arena *a;
+    size_t storage;
 
     if (capacity == 0) {
         return NULL;
     }
+    /* aligned_alloc requires the size to be a multiple of the alignment. */
+    if (capacity > SIZE_MAX - (ARENA_ALIGN - 1)) {
+        return NULL;
+    }
+    storage = (capacity + (ARENA_ALIGN - 1)) & ~(size_t)(ARENA_ALIGN - 1);
+
     a = (arena *)malloc(sizeof(*a));
     if (a == NULL) {
         return NULL;
     }
-    a->base = (unsigned char *)malloc(capacity);
+    a->base = (unsigned char *)aligned_alloc(ARENA_ALIGN, storage);
     if (a->base == NULL) {
         free(a);
         return NULL;
@@ -65,6 +75,11 @@ void *arena_alloc(arena *a, size_t size, size_t alignment)
     size_t start;
 
     if (a == NULL || size == 0) {
+        return NULL;
+    }
+    /* Hard ceiling: an allocation cannot be aligned more strictly than the
+     * block backing it. Reject instead of returning a misaligned pointer. */
+    if (alignment > ARENA_ALIGN) {
         return NULL;
     }
     if (!align_up(a->used, alignment, &start)) {

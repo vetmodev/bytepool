@@ -43,7 +43,7 @@ arena_destroy(a);
 ## The details that usually get skipped
 
 - **Overflow-safe arithmetic.** `used + size` is never computed directly; the code asks whether `size` fits in `capacity - start` after proving `start <= capacity`. Both `SIZE_MAX` cases are tested.
-- **Alignment is a power of two or it is rejected.** `arena_alloc(a, 8, 3)` returns NULL instead of silently rounding to something the caller did not ask for.
+- **Alignment is a power of two up to 64 bytes, or it is rejected.** The backing block itself is 64-byte aligned, so a request for 128 bytes of alignment returns NULL instead of a pointer that only looks aligned.
 - **A failed allocation is a no-op.** The bump pointer does not advance, so a caller that retries with a smaller size gets the same bytes.
 - **Zero is not a valid size.** Returning a pointer for a zero-byte request hides bugs and makes the "different pointer" invariant false.
 
